@@ -60,12 +60,29 @@ function quoteSection(document, desk, edition) {
     root.append(el(document, 'p', { className: 'muted', text: '选择校样正文后暂存。' }))
     return root
   }
+  const ended = !item.deliverable
   root.append(
     el(document, 'blockquote', { text: item.excerpt, attrs: { 'data-quote': '' } }),
-    el(document, 'p', { text: item.sourceTitle + ' · ' + item.version }),
-    el(document, 'span', { className: 'state', text: item.state, attrs: { 'data-quote-state': '' } }),
-    actions(document, desk.quote.id, [['export-quote', '交接引文'], ['clear-quote', '清除']])
+    el(document, 'p', {
+      text: item.sourceTitle + ' · 暂存于 ' + item.filedRevision +
+        (item.filedRevision !== item.displayedRevision ? ' · 当前 ' + item.displayedRevision : '')
+    }),
+    el(document, 'span', {
+      className: ended ? 'state warning' : 'state',
+      text: ended ? item.state + ' · ' + item.reason : item.state,
+      attrs: { 'data-quote-state': '' }
+    })
   )
+  if (ended) {
+    root.append(el(document, 'p', {
+      className: 'muted',
+      text: '原摘录与出处保留供复核，核对当前稿件后可重新暂存。'
+    }))
+  }
+  const controls = ended
+    ? [['clear-quote', '清除']]
+    : [['export-quote', '交接引文'], ['clear-quote', '清除']]
+  root.append(actions(document, desk.quote.id, controls))
   return root
 }
 

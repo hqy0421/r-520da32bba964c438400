@@ -1,4 +1,5 @@
 import { sameCard } from '../manuscript/revision.mjs'
+import { captureSelection, reconcileSelection, restoreSelection } from '../reader/reconcile.mjs'
 import { renderCard, renderLane, renderLaneHeader } from './cards.mjs'
 import { el } from './primitives.mjs'
 
@@ -58,20 +59,23 @@ export class PressBoard {
 
   update(edition, mode) {
     const previous = this.edition
+    const bookmark = captureSelection(this.surface)
     if (mode === 'rebuild' || !previous ||
       previous.density !== edition.density ||
       !sameMembership(previous.lanes, edition.lanes)) {
       this.rebuild(edition)
-      return
-    }
-    if (previous.title !== edition.title || previous.summary !== edition.summary) {
-      this.surface.firstElementChild.replaceWith(renderHeading(this.document, edition))
-    }
+    } else {
+      if (previous.title !== edition.title || previous.summary !== edition.summary) {
+        this.surface.firstElementChild.replaceWith(renderHeading(this.document, edition))
+      }
 
-    for (const [index, lane] of edition.lanes.entries()) {
-      refreshLane(this.document, this.surface.children[index + 1], previous.lanes[index], lane)
+      for (const [index, lane] of edition.lanes.entries()) {
+        refreshLane(this.document, this.surface.children[index + 1], previous.lanes[index], lane)
+      }
+      this.edition = edition
     }
-    this.edition = edition
+    const carried = reconcileSelection(bookmark, previous, edition)
+    if (carried) restoreSelection(this.surface, carried)
   }
 
   setFilter(tag) {

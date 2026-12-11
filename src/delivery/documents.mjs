@@ -1,6 +1,7 @@
 import { findCard, indexCards, printText } from '../manuscript/edition.mjs'
 import { modeLabels, summarizeReport } from '../measure/compare.mjs'
 import { tags } from '../press/primitives.mjs'
+import { quoteReasonLabels, quoteStatusLabels } from '../reader/reconcile.mjs'
 
 export function reviewRoutes(desk) {
   const lanes = new Map()
@@ -20,17 +21,35 @@ export function reviewRoutes(desk) {
   return Array.from(lanes.values())
 }
 
+// 交接引文须核对当前稿件：仍有效才标记可发出；原文已改的保留原摘录与出处供复核
 export function quotation(desk, edition) {
   if (!desk.quote) return null
   const source = desk.quote
-  return {
+  const status = source.status === 'follow' ? 'follow' : 'ended'
+  const card = indexCards(edition).get(source.id)?.card ?? null
+  const document = {
     document: edition.title,
     sourceTitle: source.title,
-    version: source.revision,
+    sourceCard: source.id,
+    filedRevision: source.revision,
     displayedRevision: edition.revision,
     excerpt: source.text,
-    state: '可交接'
+    state: quoteStatusLabels[status],
+    deliverable: status === 'follow'
   }
+  if (status === 'follow') {
+    document.currentExcerpt = card ? printText(card).slice(source.start, source.end) : source.text
+    document.start = source.start
+    document.end = source.end
+    document.backward = source.backward === true
+    return document
+  }
+  document.reason = quoteReasonLabels[source.reason] ?? quoteReasonLabels.ambiguous
+  document.originalExcerpt = source.text
+  document.originalBefore = source.before ?? ''
+  document.originalAfter = source.after ?? ''
+  document.currentText = card ? printText(card) : null
+  return document
 }
 
 export function changeSlip(report) {

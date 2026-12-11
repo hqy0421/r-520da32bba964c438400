@@ -3,12 +3,13 @@ import { compareReports } from '../measure/compare.mjs'
 import { SerialDesk } from './inbox.mjs'
 
 export class PressSession {
-  constructor({ opening, board, inbox, recorder, history, busy, onReport }) {
+  constructor({ opening, board, inbox, recorder, history, busy, onReport, getDesk }) {
     this.opening = opening
     this.board = board
     this.inbox = inbox
     this.recorder = recorder
     this.history = history
+    this.getDesk = getDesk ?? (() => null)
     this.serial = new SerialDesk(busy)
     this.onReport = onReport
     this.current = opening
@@ -53,10 +54,12 @@ export class PressSession {
   }
 
   finish(batch, target, report, channel) {
+    const beforeEdition = this.current
     this.current = target
     this.latest = report
     this.inbox.applied(batch.id)
     report.editionDelta = editionDelta(report.beforeEdition, report.afterEdition)
+    this.getDesk()?.reconcileQuote(beforeEdition, target)
     this.history.add(batch, report, channel)
     this.onReport(report)
   }

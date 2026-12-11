@@ -1,5 +1,6 @@
 import { findCard } from '../manuscript/edition.mjs'
 import { readSelection, readingPosition, restorePixelPosition } from './selection.mjs'
+import { reconcileQuote } from './reconcile.mjs'
 
 const maximumJournal = 30
 
@@ -103,9 +104,32 @@ export class ReaderDesk {
     this.quote = {
       ...selection,
       title: card.title,
-      revision: this.board.edition.revision
+      revision: this.board.edition.revision,
+      status: 'follow'
     }
     this.journal('暂存引文', selection.id, card.title)
+    return this.quote
+  }
+
+  // 来稿应用后核对暂存引文：同一处文字随版跟随，含混或已改写则清楚结束并保留原摘录
+  reconcileQuote(beforeEdition, afterEdition) {
+    if (!this.quote) return null
+    const result = reconcileQuote(this.quote, beforeEdition, afterEdition)
+    const previousStatus = this.quote.status
+    this.quote = {
+      ...this.quote,
+      status: result.status,
+      reason: result.status === 'ended' ? result.reason : null,
+      start: result.status === 'follow' ? result.start : this.quote.start,
+      end: result.status === 'follow' ? result.end : this.quote.end,
+      currentRevision: afterEdition.revision
+    }
+    if (result.status === 'follow' && previousStatus !== 'follow') {
+      this.journal('引文重新确认', result.id, result.title)
+    }
+    if (result.status === 'ended') {
+      this.journal('引文结束', result.id, result.title)
+    }
     return this.quote
   }
 

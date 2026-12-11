@@ -83,6 +83,7 @@ function createApp(root) {
 
   session = new PressSession({
     opening, board, inbox, recorder, history,
+    getDesk: () => desk,
     busy: active => {
       busy = active
       showLeft()

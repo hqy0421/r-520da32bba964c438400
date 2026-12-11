@@ -90,7 +90,12 @@ export class DeliveryDesk {
         break
       case 'export-quote': {
         const quote = quotation(this.getDesk(), current)
-        if (quote) this.save('暂存引文', 'json', quote)
+        if (!quote) break
+        if (!quote.deliverable) {
+          this.announce('引文已结束 · ' + quote.reason + '，请先复核原摘录')
+          break
+        }
+        this.save('交接引文-' + current.revision, 'json', quote)
         break
       }
       default:
